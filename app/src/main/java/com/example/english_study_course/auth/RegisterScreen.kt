@@ -129,7 +129,7 @@ fun RegisterScreen(
             Button(
                 onClick = {
                     submitted = true
-                    if (DevConfig.SKIP_AUTH_VALIDATION || (nameValid && emailValid && passwordValid && confirmValid)) {
+                    if (DevConfig.SKIP_AUTH_VALIDATION || nameValid && emailValid && passwordValid && confirmValid) {
                         // TODO: сохранить пользователя (имя, почта, пароль, level).
                         // Позже здесь будет отправка кода подтверждения на почту.
                         onRegistered()
@@ -142,3 +142,4 @@ fun RegisterScreen(
         }
     }
 }
+
