@@ -51,7 +51,7 @@ fun RegisterScreen(
     val confirmValid = confirm == password
 
     AppScreenScaffold(
-        title = "Регистрация",
+        title = "Регистрация123",
         onBack = onBackToLogin
     ) { innerPadding ->
         Column(
