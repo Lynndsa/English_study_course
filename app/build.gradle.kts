@@ -1,6 +1,9 @@
+import io.gitlab.arturbosch.detekt.Detekt
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.detekt)
 }
 
 android {
@@ -8,7 +11,14 @@ android {
     compileSdk {
         version = release(37)
     }
-
+    lint {
+        abortOnError = true          // CI падает на ошибках lint
+        warningsAsErrors = false
+        checkDependencies = true
+        xmlReport = true
+        htmlReport = true
+        // baseline = file("lint-baseline.xml")  // раскомментируйте, если накопились старые замечания
+    }
     defaultConfig {
         applicationId = "com.example.english_study_course"
         minSdk = 25
@@ -34,7 +44,15 @@ android {
         compose = true
     }
 }
-
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom("$rootDir/config/detekt/detekt.yml")
+    parallel = true
+    // baseline = file("$rootDir/config/detekt/baseline.xml")
+}
+tasks.withType<Detekt>().configureEach {
+    jvmTarget = "17"
+}
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
