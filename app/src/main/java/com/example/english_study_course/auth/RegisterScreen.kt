@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -30,6 +31,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.english_study_course.DevConfig
 import com.example.english_study_course.screens.AppScreenScaffold
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.unit.dp
+import com.example.english_study_course.model.UserProfile
+import kotlinx.coroutines.launch
 
 private val levels = listOf("A1", "A2", "B1")
 
@@ -44,7 +50,10 @@ fun RegisterScreen(
     var confirm by rememberSaveable { mutableStateOf("") }
     var level by rememberSaveable { mutableStateOf("A1") }
     var submitted by rememberSaveable { mutableStateOf(false) }
+    var loading by rememberSaveable { mutableStateOf(false) }
+    var errorText by rememberSaveable { mutableStateOf<String?>(null) }
 
+    val scope = rememberCoroutineScope()
     val nameValid = name.isNotBlank()
     val emailValid = Patterns.EMAIL_ADDRESS.matcher(email).matches()
     val passwordValid = password.length >= 6
@@ -124,20 +133,37 @@ fun RegisterScreen(
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            errorText?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            }
 
             Button(
+                enabled = !loading,
                 onClick = {
                     submitted = true
-                    if (DevConfig.SKIP_AUTH_VALIDATION || nameValid && emailValid && passwordValid && confirmValid) {
-                        // TODO: сохранить пользователя (имя, почта, пароль, level).
-                        // Позже здесь будет отправка кода подтверждения на почту.
+                    errorText = null
+                    if (DevConfig.SKIP_AUTH_VALIDATION) {
                         onRegistered()
+                        return@Button
+                    }
+                    if (nameValid && emailValid && passwordValid && confirmValid) {
+                        loading = true
+                        scope.launch {
+                            val user = UserProfile(name.trim(), email, password, level)
+                            AuthRepository.register(user)
+                                .onSuccess { onRegistered() }
+                                .onFailure { errorText = AuthRepository.errorMessage(it) }
+                            loading = false
+                        }
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Создать аккаунт")
+                if (loading) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    Text("Создать аккаунт")
+                }
             }
         }
     }

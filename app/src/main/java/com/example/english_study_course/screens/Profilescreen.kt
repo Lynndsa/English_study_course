@@ -19,14 +19,18 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.english_study_course.auth.AuthRepository
+import com.example.english_study_course.model.UserProfile
 import com.example.english_study_course.ui.theme.ThemeMode
 import com.example.english_study_course.ui.theme.ThemeState
 
@@ -34,6 +38,12 @@ import com.example.english_study_course.ui.theme.ThemeState
 fun ProfileScreen(onLogout: () -> Unit) {
     var remindersOn by rememberSaveable { mutableStateOf(true) }
     val context = LocalContext.current
+
+    var profile by remember { mutableStateOf<UserProfile?>(null) }
+    //Получение данных профиля из FireStore
+    LaunchedEffect(Unit) {
+        AuthRepository.getProfile().onSuccess { profile = it }
+    }
 
     AppScreenScaffold(title = "Профиль") { padding ->
         Column(
@@ -53,21 +63,26 @@ fun ProfileScreen(onLogout: () -> Unit) {
                     modifier = Modifier.size(56.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "АК",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
+                        profile?.let {
+                            Text(
+                                text = it.name.take(1).uppercase(),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+
                     }
                 }
-                // TODO: брать имя и уровень из данных авторизации
+
                 Column {
-                    Text("Анна Крылова", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        text = "Уровень: A1",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    profile?.let {
+                        Text(it.name, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = it.level,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 

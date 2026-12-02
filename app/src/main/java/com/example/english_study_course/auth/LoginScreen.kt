@@ -25,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.english_study_course.DevConfig
+import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
@@ -44,7 +46,11 @@ fun LoginScreen(
     var password by rememberSaveable { mutableStateOf("") }
     var showPassword by rememberSaveable { mutableStateOf(false) }
     var submitted by rememberSaveable { mutableStateOf(false) }
+    var loading by rememberSaveable { mutableStateOf(false) }
+    var errorText by rememberSaveable { mutableStateOf<String?>(null) }
 
+
+    val scope = rememberCoroutineScope()
     val emailValid = Patterns.EMAIL_ADDRESS.matcher(email).matches()
     val passwordValid = password.length >= 6
     val emailError = submitted && !emailValid
@@ -115,20 +121,31 @@ fun LoginScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(Modifier.height(16.dp))
+        errorText?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        }
 
         Button(
+            enabled = !loading,
             onClick = {
                 submitted = true
-                if (DevConfig.SKIP_AUTH_VALIDATION || (emailValid && passwordValid)) {
-                    // TODO: проверить логин и пароль
+                errorText = null
+                if (DevConfig.SKIP_AUTH_VALIDATION) {
                     onLoginSuccess()
+                    return@Button
+                }
+                if (emailValid && passwordValid) {
+                    loading = true
+                    scope.launch {
+                        AuthRepository.login(email, password)
+                            .onSuccess { onLoginSuccess() }
+                            .onFailure { errorText = AuthRepository.errorMessage(it) }
+                        loading = false
+                    }
                 }
             },
             modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Войти")
-        }
+        ) { Text("Войти") }
 
         TextButton(onClick = onRegisterClick) {
             Text("Создать аккаунт")
