@@ -25,6 +25,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.english_study_course.auth.AuthRepository
 import com.example.english_study_course.auth.LoginScreen
 import com.example.english_study_course.auth.RegisterScreen
 import com.example.english_study_course.screens.CardsScreen
@@ -152,6 +153,7 @@ fun AppNavHost(
             composable(Routes.PROFILE) {
                 ProfileScreen(
                     onLogout = {
+                        AuthRepository.logout()
                         navController.navigate(Routes.LOGIN) {
                             popUpTo(navController.graph.id) { inclusive = true }
                         }
