@@ -3,7 +3,12 @@ package com.example.english_study_course.model
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import com.example.english_study_course.DevConfig
-
+data class UserProfile(
+    val name: String,
+    val email: String,
+    val password: String?,
+    val level: String
+)
 data class Word(
     val en: String,
     val transcription: String,
